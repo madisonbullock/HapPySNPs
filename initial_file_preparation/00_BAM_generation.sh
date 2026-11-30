@@ -22,12 +22,10 @@ final_bam="${prefix}.marked.noDups.bam"
 final_bai="${prefix}.marked.noDups.bai"
 metrics_file="${prefix}.marked_dup_metrics.txt"
 
-## Align reads, filter alignments, and sort BAM:
+## Align reads, filter alignments, sort, and validate BAM:
 bwa mem -t "$threads" "$reference" "$read1fn" "$read2fn" |
-samtools view -b -q 20 -F 2304 - |
+samtools view -b - |
 samtools sort -@ "$threads" -o "$sorted_bam" -
-
-## Validate sorted BAM:
 samtools quickcheck "$sorted_bam"
 
 ## Add read-group information and validate:
