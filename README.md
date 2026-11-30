@@ -55,9 +55,9 @@ do
 bash BAM_generation.sh pseudo_reference.fasta $sample /path/to/fastq/ [number of threads]
 done < samples.txt
 ```
-To generate the multi-sample VCF file, run FreeBayes in parallel to call SNPs from a list of BAM file paths (`bam_list.txt`) against the reference or pseudo-reference file. This process splits the reference into regions of 250bp, excludes indel and MNP observations, disables selected population, Hardy-Weinberg, binomial observation, and allele-balance priors, sets the haplotype length to zero, saves results to a VCF file, and logs any errors:
+To generate the multi-sample VCF file, run FreeBayes in parallel to call variants from a list of BAM file paths (`bam_list.txt`) against the reference or pseudo-reference file. This process splits the reference into regions of 250bp for parallel processing, excludes indel, complex, and MNP observations, and disables selected population, Hardy-Weinberg, binomial observation, and allele-balance priors. Variant calls are saved to a VCF file, and any errors are logged into a separate file:
 ```bash
-nohup freebayes-parallel <(fasta_generate_regions.py pseudo_reference.fasta.fai 250) 10 -f pseudo_reference.fasta -L bam_list.txt --haplotype-length 0 -kwVa -X -u -i > variants.noDups.noMNP.noComplex.noPriors.vcf 2> freebayes_errors.log
+freebayes-parallel <(fasta_generate_regions.py pseudo_reference.fasta.fai 250) [number of threads] -f pseudo_reference.fasta -L bam_list.txt --haplotype-length 0 -kwVa -X -u -i > variants.noDups.noMNP.noComplex.noPriors.vcf 2> freebayes_errors.log
 ```
 Filter the VCF output from FreeBayes using VCFtools:
 ```bash
@@ -65,10 +65,16 @@ vcftools --gzvcf variants.markedDups.noMNP.noComplex.noPriors.vcf --max-missing 
 ```
 The code above, in particular, keeps SNPs that are called in ≥80% of samples, have a minimum quality greater than or equal to 30, have a coverage depth of greater than or equal to 10 reads, and are not indels. These filters can be changed depending on the researcher's preference. However, in preliminary analysis using the HapPySNPs optional imputation script, we found that decreasing `--max-missing` below 0.8 does not substantially increase the total number of SNPs retained. If the imputation script is not used, `--max-missing` must be set to `1.0`.
 
+Zip and index the resulting VCF.
+```bash
+bgzip variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.recode.vcf
+tabix variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.recode.vcf.gz
+```
+
 ### Variant Phasing
 WhatsHap is used to perform read-backed phasing of variants in the filtered VCF file using aligned reads from the BAM files and the pseudo-reference file, subsequently outputting a phased VCF that will be the input to the HapPySNPs workflow. WhatsHap was specifically chosen as it can leverage paired-end reads spanning multiple variants to infer haplotypes, and read-backed phasing is often more accurate than statistical phasing for small sample sizes or diverse populations.
 ```bash
-whatshap phase -o variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ36.minDP6.phased.vcf --reference pseudo_reference.fasta variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ36.minDP6.vcf /path/to/BAM/files/*.markedDups.bam
+whatshap phase -o variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.phased.vcf --reference pseudo_reference.fasta variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.recode.vcf.gz /path/to/BAM/files/*.markedDups.bam
 ```
 
 ## Workflow
