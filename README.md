@@ -45,14 +45,14 @@ samtools faidx pseudo_reference.fasta
 ```
 
 ### Variant Calling & Phased VCF Generation
-Next, this protocol utilizes a BAM file generation script adapted from the [HybSep-SNP-Extraction](https://github.com/lindsawi/HybSeq-SNP-Extraction) script `variantcall.sh`. The adapted script, `BAM_generation.sh`, maps paired-end reads to the reference or pseudo-reference supercontigs, adds or replaces read group information for mapped BAM files, identifies and removes duplicate reads, indexes the final BAM files, and removes any intermediate BAM files.
+Next, this protocol utilizes a BAM file generation script adapted from the [HybSep-SNP-Extraction](https://github.com/lindsawi/HybSeq-SNP-Extraction) script `variantcall.sh`. The adapted script, `00_BAM_generation.sh`, maps paired-end reads to the reference or pseudo-reference supercontigs, adds or replaces read group information for mapped BAM files, identifies and removes duplicate reads, indexes the final BAM files, and removes any intermediate BAM files.
 - Note: FastQ file name formats are written into the script as sampleID_trimmed_R1.fastq.gz or sampleID_trimmed_R2.fastq.gz. Please either change your file names to match this format, or change the script to match your file name formats before running.
-- Usage for single samples: `bash BAM_generation.sh reference.fasta sampleID /path/to/fastq 4`
+- Usage for single samples: `bash BAM_generation.sh reference.fasta sampleID /path/to/fastq [number of threads]`
 - Usage for multiple samples: 
 ```bash
 while read sample
 do
-bash BAM_generation.sh pseudo_reference.fasta $sample /path/to/fastq/ 4
+bash BAM_generation.sh pseudo_reference.fasta $sample /path/to/fastq/ [number of threads]
 done < samples.txt
 ```
 To generate the multi-sample VCF file, run FreeBayes in parallel to call SNPs from a list of BAM file paths (`bam_list.txt`) against the reference or pseudo-reference file. This process splits the reference into regions of 250bp, excludes indel and MNP observations, disables selected population, Hardy-Weinberg, binomial observation, and allele-balance priors, sets the haplotype length to zero, saves results to a VCF file, and logs any errors:
@@ -61,9 +61,9 @@ nohup freebayes-parallel <(fasta_generate_regions.py pseudo_reference.fasta.fai 
 ```
 Filter the VCF output from FreeBayes using VCFtools:
 ```bash
-vcftools --gzvcf variants.markedDups.noMNP.noComplex.noPriors.vcf --max-missing 0.8 --remove-indels --minQ 36 --minDP 6 --recode --out variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ36.minDP6
+vcftools --gzvcf variants.markedDups.noMNP.noComplex.noPriors.vcf --max-missing 0.8 --remove-indels --minQ 30 --minDP 10 --recode --out variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10
 ```
-The code above, in particular, keeps SNPs that are called in ≥80% of samples, have a minimum quality greater than or equal to 36, have a coverage depth of greater than or equal to 6 reads, and are not indels. These filters can be changed depending on the researcher's preference. However, in preliminary analysis using the HapPySNPs optional imputation script, we found that decreasing `--max-missing` below 0.8 does not substantially increase the total number of SNPs retained. If the imputation script is not used, `--max-missing` must be set to `1.0`.
+The code above, in particular, keeps SNPs that are called in ≥80% of samples, have a minimum quality greater than or equal to 30, have a coverage depth of greater than or equal to 10 reads, and are not indels. These filters can be changed depending on the researcher's preference. However, in preliminary analysis using the HapPySNPs optional imputation script, we found that decreasing `--max-missing` below 0.8 does not substantially increase the total number of SNPs retained. If the imputation script is not used, `--max-missing` must be set to `1.0`.
 
 ### Variant Phasing
 WhatsHap is used to perform read-backed phasing of variants in the filtered VCF file using aligned reads from the BAM files and the pseudo-reference file, subsequently outputting a phased VCF that will be the input to the HapPySNPs workflow. WhatsHap was specifically chosen as it can leverage paired-end reads spanning multiple variants to infer haplotypes, and read-backed phasing is often more accurate than statistical phasing for small sample sizes or diverse populations.
