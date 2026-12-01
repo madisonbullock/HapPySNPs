@@ -85,7 +85,23 @@ whatshap phase -o variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30
   - scikit-learn: https://scikit-learn.org/stable/
   - pysam: https://pysam.readthedocs.io/en/stable/
 
-### 0. Variant Imputation (Optional) - impute_missing_phased_snps.py
+### 1a. Determine Phase Blocks - 01a_determine_phase_blocks.py
+This script will:
+- Read a phased VCF file
+- Extract phase-set (PS) information from phased, heterozygous genotypes
+- Identify consensus phase blocks across samples based on conflicting PS values
+- Create a GTF file containing consensus phase-block locations and attributes
+- Optionally generate a CSV summary of consensus phase blocks, including SNP positions and phase-supporting samples
+
+Usage:
+```bash
+python determine_phase_blocks.py -i variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.phased.vcf -o consensus_phase_blocks.gtf --block-summary consensus_phase_blocks_summary.csv
+```
+
+Output:
+- GTF file listing detected phase blocks
+
+### 1b. Variant Imputation (Optional) - impute_missing_phased_snps.py
 This script will:
 - Read a phased VCF file with missing genotypes
 - Fill in missing genotypes using KNN or mode imputation
@@ -104,20 +120,6 @@ Output:
 - Imputed phased VCF file
 - Summary log with missing data and filtering info
 - Detailed log of each imputed genotype with confidence scores
-
-### 1. Determine Phase Blocks - determine_phase_blocks.py
-This script will:
-- Read a phased VCF file
-- Find blocks where the genotype phase is consistent
-- Create a GTF file listing these phase blocks with their positions
-
-Usage:
-```bash
-python determine_phase_blocks.py -i variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ36.minDP6.phased.imputed.vcf -o output_phase_blocks.gtf
-```
-
-Output:
-- GTF file listing detected phase blocks
 
 ### 2. Extract Microhaplotype SNPs - extract_microhap_SNPs.py
 This script will:
