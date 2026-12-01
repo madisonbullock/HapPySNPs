@@ -95,7 +95,7 @@ This script will:
 
 Usage:
 ```bash
-python determine_phase_blocks.py -i variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.phased.vcf -o consensus_phase_blocks.gtf --block-summary consensus_phase_blocks_summary.csv
+python3 determine_phase_blocks.py -i variants.markedDups.noMNP.noComplex.noPriors.0.8Missing.minQ30.minDP10.phased.vcf -o consensus_phase_blocks.gtf --block-summary consensus_phase_blocks_summary.csv
 ```
 
 Output:
